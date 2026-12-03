@@ -81,15 +81,57 @@ class NotificationService extends ChangeNotifier {
     }
   }
 
-  // ── Notify Department Admins of New Complaint ─────────────────────────────────
-  Future<void> notifyDepartmentAdmins({
+  // ── Notify Super Admins of New Complaint Submitted for Review ────────────────
+  Future<void> notifySuperAdminsOnNewSubmission({
+    required String trackingId,
+    required String type,
+    required String category,
+    bool isAgainstChairman = false,
+  }) async {
+    try {
+      final superAdminsSnap = await _firestore
+          .collection(AppConstants.usersCollection)
+          .where('role', whereIn: [AppConstants.roleSuperAdmin, AppConstants.roleSuperAdminAlias, 'superAdmin'])
+          .where('isActive', isEqualTo: true)
+          .get();
+
+      final prefix = isAgainstChairman ? '⚠️ [AGAINST CHAIRMAN/ADMIN] ' : '';
+      for (final doc in superAdminsSnap.docs) {
+        await sendNotification(
+          userId:     doc.id,
+          title:      '${prefix}New $type Submitted: $category',
+          body:       'Submission ($trackingId) received for Super Admin review and department assignment.',
+          trackingId: trackingId,
+          type:       'new_submission',
+        );
+      }
+    } catch (e) {
+      debugPrint('NotificationService.notifySuperAdminsOnNewSubmission error: $e');
+    }
+  }
+
+  // ── Notify Department Admins when Super Admin Forwards Complaint ──────────────
+  Future<void> notifyDepartmentAdminsOnForward({
     required String departmentId,
     required String departmentName,
     required String trackingId,
     required String type,
     required String category,
+    String? specificAdminId,
   }) async {
     try {
+      if (specificAdminId != null && specificAdminId.isNotEmpty) {
+        await sendNotification(
+          userId:       specificAdminId,
+          title:        'Forwarded $type: $category',
+          body:         'Super Admin forwarded submission ($trackingId) for department review and action.',
+          trackingId:   trackingId,
+          type:         'forwarded',
+          departmentId: departmentId,
+        );
+        return;
+      }
+
       // Find all active admins for this department
       final adminsSnap = await _firestore
           .collection(AppConstants.usersCollection)
@@ -107,19 +149,36 @@ class NotificationService extends ChangeNotifier {
       for (final adminDoc in targetAdmins) {
         await sendNotification(
           userId:       adminDoc.id,
-          title:        'New $type: $category',
-          body:         'A new $type ($trackingId) has been submitted for $departmentName.',
+          title:        'Forwarded $type: $category',
+          body:         'Super Admin forwarded submission ($trackingId) to $departmentName for action.',
           trackingId:   trackingId,
-          type:         type,
+          type:         'forwarded',
           departmentId: departmentId,
         );
       }
     } catch (e) {
-      debugPrint('NotificationService.notifyDepartmentAdmins error: $e');
+      debugPrint('NotificationService.notifyDepartmentAdminsOnForward error: $e');
     }
   }
 
-  // ── Notify Super Admins when Complaint is Referred ───────────────────────────
+  // ── Notify Department Admins of Direct Complaint (Fallback) ──────────────────
+  Future<void> notifyDepartmentAdmins({
+    required String departmentId,
+    required String departmentName,
+    required String trackingId,
+    required String type,
+    required String category,
+  }) async {
+    await notifyDepartmentAdminsOnForward(
+      departmentId:   departmentId,
+      departmentName: departmentName,
+      trackingId:     trackingId,
+      type:           type,
+      category:       category,
+    );
+  }
+
+  // ── Notify Super Admins when Complaint is Referred back ──────────────────────
   Future<void> notifySuperAdminsOnReferral({
     required String trackingId,
     required String departmentName,
@@ -129,7 +188,7 @@ class NotificationService extends ChangeNotifier {
     try {
       final superAdminsSnap = await _firestore
           .collection(AppConstants.usersCollection)
-          .where('role', whereIn: [AppConstants.roleSuperAdmin, AppConstants.roleSuperAdminAlias])
+          .where('role', whereIn: [AppConstants.roleSuperAdmin, AppConstants.roleSuperAdminAlias, 'superAdmin'])
           .where('isActive', isEqualTo: true)
           .get();
 
@@ -137,7 +196,7 @@ class NotificationService extends ChangeNotifier {
         await sendNotification(
           userId:     doc.id,
           title:      'Referred Complaint: $trackingId',
-          body:       '$referringAdminName ($departmentName) referred a complaint to University Administration. Reason: $reason',
+          body:       '$referringAdminName ($departmentName) escalated a complaint back to University Administration. Reason: $reason',
           trackingId: trackingId,
           type:       'referral',
         );
@@ -153,17 +212,21 @@ class NotificationService extends ChangeNotifier {
     required String trackingId,
     required String newStatus,
     String? adminReply,
+    String? departmentName,
   }) async {
     if (studentId.isEmpty || studentId == AppConstants.anonymousId) return;
 
-    final notePreview = (adminReply != null && adminReply.isNotEmpty)
-        ? '\nOfficial Reply: $adminReply'
-        : '';
+    String body = 'Your submission ($trackingId) status has changed to "$newStatus".';
+    if (newStatus == AppConstants.statusForwarded && departmentName != null) {
+      body = 'Your submission ($trackingId) has been reviewed by Super Admin and forwarded to $departmentName for action.';
+    } else if (adminReply != null && adminReply.isNotEmpty) {
+      body += '\nOfficial Reply: $adminReply';
+    }
 
     await sendNotification(
       userId:     studentId,
       title:      'Status Updated: $newStatus',
-      body:       'Your submission ($trackingId) status has changed to "$newStatus".$notePreview',
+      body:       body,
       trackingId: trackingId,
       type:       'status_update',
     );

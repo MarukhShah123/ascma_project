@@ -12,6 +12,7 @@ class StatusChip extends StatelessWidget {
   Color get _color {
     switch (status) {
       case AppConstants.statusPending:    return AppColors.pending;
+      case AppConstants.statusForwarded:  return AppColors.forwarded;
       case AppConstants.statusInProgress: return AppColors.inProgress;
       case AppConstants.statusResolved:   return AppColors.resolved;
       case AppConstants.statusReferred:   return const Color(0xFF7B1FA2); // Deep Purple
@@ -24,6 +25,7 @@ class StatusChip extends StatelessWidget {
   IconData get _icon {
     switch (status) {
       case AppConstants.statusPending:    return Icons.access_time_rounded;
+      case AppConstants.statusForwarded:  return Icons.send_rounded;
       case AppConstants.statusInProgress: return Icons.loop_rounded;
       case AppConstants.statusResolved:   return Icons.check_circle_rounded;
       case AppConstants.statusReferred:   return Icons.forward_to_inbox_rounded;

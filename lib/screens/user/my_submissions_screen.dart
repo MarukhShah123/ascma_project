@@ -22,7 +22,11 @@ class MySubmissionsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
-      appBar:          const AscmaAppBar(showMenu: false),
+      appBar: const AscmaAppBar(
+        title:    'My Submissions',
+        subtitle: 'Track your submitted feedback',
+        showMenu: false,
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

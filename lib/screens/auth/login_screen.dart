@@ -21,10 +21,10 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _formKey       = GlobalKey<FormState>();
-  final _emailCtrl     = TextEditingController();
-  final _passwordCtrl  = TextEditingController();
-  bool  _rememberMe    = false;
+  final _formKey = GlobalKey<FormState>();
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  bool _rememberMe = false;
 
   @override
   void dispose() {
@@ -38,7 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final authService = context.read<AuthService>();
     final error = await authService.loginWithEmail(
-      email:    _emailCtrl.text,
+      email: _emailCtrl.text,
       password: _passwordCtrl.text,
     );
 
@@ -72,11 +72,11 @@ class _LoginScreenState extends State<LoginScreen> {
   void _showError(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content:          Text(msg, style: GoogleFonts.poppins()),
-        backgroundColor:  AppColors.redCard,
-        behavior:         SnackBarBehavior.floating,
-        shape:            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        duration:         const Duration(seconds: 3),
+        content: Text(msg, style: GoogleFonts.poppins()),
+        backgroundColor: AppColors.redCard,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 3),
       ),
     );
   }
@@ -98,16 +98,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 // ── User Avatar ───────────────────────────────────────────────
                 Container(
-                  width:  90,
+                  width: 90,
                   height: 90,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.primaryBlue.withValues(alpha: 0.1),
+                    color: const Color.fromARGB(255, 20, 20, 203).withValues(alpha: 0.1),
                   ),
                   child: const Icon(
                     Icons.person_rounded,
-                    size:  56,
-                    color: AppColors.primaryBlue,
+                    size: 56,
+                    color: Color.fromARGB(255, 56, 37, 222),
                   ),
                 ),
 
@@ -115,12 +115,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 // ── Email Field ───────────────────────────────────────────────
                 CustomTextField(
-                  hint:        'Email',
-                  prefixIcon:  Icons.person_outline_rounded,
-                  controller:  _emailCtrl,
+                  hint: 'Email',
+                  prefixIcon: Icons.person_outline_rounded,
+                  controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  validator:   (v) {
-                    if (v == null || v.trim().isEmpty) return 'Email is required';
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty)
+                      return 'Email is required';
                     if (!v.contains('@')) return 'Enter a valid email';
                     return null;
                   },
@@ -130,12 +131,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 // ── Password Field ────────────────────────────────────────────
                 CustomTextField(
-                  hint:       'Password',
+                  hint: 'Password',
                   prefixIcon: Icons.lock_outline_rounded,
                   isPassword: true,
                   controller: _passwordCtrl,
-                  validator:  (v) {
-                    if (v == null || v.trim().isEmpty) return 'Password is required';
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty)
+                      return 'Password is required';
                     if (v.length < 6) return 'Minimum 6 characters';
                     return null;
                   },
@@ -147,24 +149,32 @@ class _LoginScreenState extends State<LoginScreen> {
                 Row(
                   children: [
                     Checkbox(
-                      value:    _rememberMe,
-                      onChanged: (v) => setState(() => _rememberMe = v ?? false),
+                      value: _rememberMe,
+                      onChanged: (v) =>
+                          setState(() => _rememberMe = v ?? false),
                       activeColor: AppColors.primaryBlue,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    Text('Remember me',
-                        style: GoogleFonts.poppins(fontSize: 12, color: AppColors.textGrey)),
+                    Text(
+                      'Remember me',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
                     const Spacer(),
                     TextButton(
                       onPressed: () => Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const ForgotPasswordScreen(),
+                        ),
                       ),
                       child: Text(
                         'Forgot Password?',
                         style: GoogleFonts.poppins(
                           fontSize: 12,
-                          color:    AppColors.primaryBlue,
+                          color: AppColors.primaryBlue,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -176,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 // ── Login Button ──────────────────────────────────────────────
                 PrimaryButton(
-                  text:      'LOGIN',
+                  text: 'LOGIN',
                   isLoading: authService.isLoading,
                   onPressed: _login,
                 ),
@@ -191,7 +201,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       'Not a Member? ',
                       style: GoogleFonts.poppins(
                         fontSize: 13,
-                        color:    AppColors.textGrey,
+                        color: AppColors.textGrey,
                       ),
                     ),
                     GestureDetector(
@@ -202,8 +212,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Text(
                         'Create an Account',
                         style: GoogleFonts.poppins(
-                          fontSize:   13,
-                          color:      AppColors.primaryBlue,
+                          fontSize: 13,
+                          color: AppColors.primaryBlue,
                           fontWeight: FontWeight.w600,
                         ),
                       ),

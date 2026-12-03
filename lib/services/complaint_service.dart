@@ -23,7 +23,7 @@ class ComplaintService extends ChangeNotifier {
     return '${AppConstants.trackingPrefix}${timestamp.substring(timestamp.length - 4)}';
   }
 
-  // ── Submit Complaint / Suggestion ─────────────────────────────────────────────
+  // ── Submit Complaint / Suggestion (Routed directly to Super Admin) ───────────
   Future<String?> submitComplaint({
     required String userId,
     required String? userName,
@@ -31,10 +31,11 @@ class ComplaintService extends ChangeNotifier {
     required String description,
     required String category,
     required String type,
-    required String departmentId,
-    required String departmentName,
     String priority = AppConstants.priorityNormal,
     required bool isAnonymous,
+    bool isAgainstChairman = false,
+    String? departmentId,
+    String? departmentName,
     File? imageFile,
   }) async {
     _setLoading(true);
@@ -61,8 +62,9 @@ class ComplaintService extends ChangeNotifier {
         status:               AppConstants.statusPending,
         priority:             priority,
         isAnonymous:          isAnonymous,
-        departmentId:         departmentId.trim(),
-        departmentName:       departmentName.trim(),
+        isAgainstChairman:    isAgainstChairman,
+        departmentId:         departmentId ?? '',
+        departmentName:       departmentName ?? 'Pending Super Admin Review',
         imageUrl:             imageUrl,
         referredToSuperAdmin: false,
         createdAt:            now,
@@ -70,11 +72,13 @@ class ComplaintService extends ChangeNotifier {
         statusHistory: [
           StatusHistory(
             status:          AppConstants.statusPending,
-            action:          'Submitted',
-            performedBy:     isAnonymous ? 'Anonymous Student' : (userName ?? 'Student'),
+            action:          'Submitted to Super Admin',
+            performedBy:     isAnonymous ? 'Anonymous' : (userName ?? 'Student'),
             performedByRole: 'Student',
             changedAt:       now,
-            note:            'Submission received for $departmentName',
+            note:            isAgainstChairman
+                ? '⚠️ Submission flagged against Department Authority. Awaiting Super Admin review.'
+                : 'Submission received for Super Admin review and department routing.',
           ),
         ],
       );
@@ -84,24 +88,22 @@ class ComplaintService extends ChangeNotifier {
           .doc(trackingId)
           .set(complaint.toMap());
 
-      // Notify Department Admins of this specific department
-      await _notificationService.notifyDepartmentAdmins(
-        departmentId:   departmentId.trim(),
-        departmentName: departmentName.trim(),
-        trackingId:     trackingId,
-        type:           type,
-        category:       category,
+      // ── Always Notify Super Admins first ───────────────────────────────────
+      await _notificationService.notifySuperAdminsOnNewSubmission(
+        trackingId:        trackingId,
+        type:              type,
+        category:          category,
+        isAgainstChairman: isAgainstChairman,
       );
 
-      // Save confirmation notification for non-anonymous student
+      // Confirmation notification for non-anonymous student
       if (!isAnonymous && userId != AppConstants.anonymousId) {
         await _notificationService.sendNotification(
-          userId:       userId,
-          title:        'Submission Received',
-          body:         'Your $type ($trackingId) has been routed to $departmentName.',
-          trackingId:   trackingId,
-          type:         type,
-          departmentId: departmentId,
+          userId:     userId,
+          title:      'Submission Received',
+          body:       'Your $type ($trackingId) has been submitted and is under review by Super Admin.',
+          trackingId: trackingId,
+          type:       type,
         );
       }
 
@@ -111,6 +113,141 @@ class ComplaintService extends ChangeNotifier {
       _setLoading(false);
       debugPrint('ComplaintService.submitComplaint error: $e');
       return null;
+    }
+  }
+
+  // ── Super Admin: Forward Complaint to Department Admin / Chairman ────────────
+  Future<bool> forwardComplaintToDepartment({
+    required String complaintId,
+    required String departmentId,
+    required String departmentName,
+    String? assignedAdminId,
+    String? assignedAdminName,
+    String? superAdminNotes,
+    required UserModel superAdmin,
+  }) async {
+    try {
+      final now = DateTime.now();
+
+      final history = StatusHistory(
+        status:          AppConstants.statusForwarded,
+        action:          'Forwarded to $departmentName',
+        performedBy:     superAdmin.name,
+        performedByRole: 'Super Admin',
+        changedAt:       now,
+        note:            superAdminNotes != null && superAdminNotes.trim().isNotEmpty
+            ? 'Department: $departmentName\nNote: ${superAdminNotes.trim()}'
+            : 'Assigned to $departmentName for action.',
+      );
+
+      final updateMap = <String, dynamic>{
+        'status':               AppConstants.statusForwarded,
+        'departmentId':         departmentId.trim(),
+        'departmentName':       departmentName.trim(),
+        'department':           departmentName.trim(),
+        'assignedAdminId':      assignedAdminId,
+        'assignedAdminName':    assignedAdminName,
+        'forwardedByAdminId':   superAdmin.uid,
+        'forwardedByAdminName': superAdmin.name,
+        'forwardedAt':          Timestamp.fromDate(now),
+        'superAdminNotes':      superAdminNotes?.trim(),
+        'updatedAt':            Timestamp.fromDate(now),
+        'statusHistory':        FieldValue.arrayUnion([history.toMap()]),
+      };
+
+      await _firestore
+          .collection(AppConstants.complaintsCollection)
+          .doc(complaintId)
+          .update(updateMap);
+
+      // Fetch complaint to notify student & department admin
+      final doc = await _firestore.collection(AppConstants.complaintsCollection).doc(complaintId).get();
+      if (doc.exists) {
+        final complaint = ComplaintModel.fromDocument(doc);
+
+        // Notify Department Admin
+        await _notificationService.notifyDepartmentAdminsOnForward(
+          departmentId:    departmentId,
+          departmentName:  departmentName,
+          trackingId:      complaintId,
+          type:            complaint.type,
+          category:        complaint.category,
+          specificAdminId: assignedAdminId,
+        );
+
+        // Notify Student
+        if (!complaint.isAnonymous && complaint.userId != AppConstants.anonymousId) {
+          await _notificationService.notifyStudentStatusUpdate(
+            studentId:      complaint.userId,
+            trackingId:     complaintId,
+            newStatus:      AppConstants.statusForwarded,
+            departmentName: departmentName,
+          );
+        }
+      }
+
+      return true;
+    } catch (e) {
+      debugPrint('ComplaintService.forwardComplaintToDepartment error: $e');
+      return false;
+    }
+  }
+
+  // ── Super Admin: Handle Directly / Higher Authority (For Complaints against Chairman) ──
+  Future<bool> handleHigherAuthorityComplaint({
+    required String complaintId,
+    required String newStatus,
+    required String officialReply,
+    required UserModel superAdmin,
+  }) async {
+    try {
+      final now = DateTime.now();
+      final isResolved = newStatus == AppConstants.statusResolved;
+
+      final history = StatusHistory(
+        status:          newStatus,
+        action:          'Handled by University Higher Authority',
+        performedBy:     superAdmin.name,
+        performedByRole: 'Super Admin',
+        changedAt:       now,
+        note:            officialReply.trim(),
+      );
+
+      final updateMap = <String, dynamic>{
+        'status':        newStatus,
+        'adminReply':    officialReply.trim(),
+        'repliedAt':     Timestamp.fromDate(now),
+        'updatedAt':     Timestamp.fromDate(now),
+        'statusHistory': FieldValue.arrayUnion([history.toMap()]),
+      };
+
+      if (isResolved) {
+        updateMap['resolvedAt'] = Timestamp.fromDate(now);
+      }
+
+      await _firestore
+          .collection(AppConstants.complaintsCollection)
+          .doc(complaintId)
+          .update(updateMap);
+
+      // Notify Student
+      final doc = await _firestore.collection(AppConstants.complaintsCollection).doc(complaintId).get();
+      if (doc.exists) {
+        final complaint = ComplaintModel.fromDocument(doc);
+        if (!complaint.isAnonymous && complaint.userId != AppConstants.anonymousId) {
+          await _notificationService.notifyStudentStatusUpdate(
+            studentId:  complaint.userId,
+            trackingId: complaintId,
+            newStatus:  newStatus,
+            adminReply: officialReply,
+          );
+        }
+      }
+
+      return true;
+    } catch (e) {
+      debugPrint('ComplaintService.handleHigherAuthorityComplaint error: $e');
+      return false;
     }
   }
 
@@ -131,8 +268,8 @@ class ComplaintService extends ChangeNotifier {
 
   // ── Get Complaints by Role (Real-time Stream) ─────────────────────────────────
   /// - Student: their own complaints only
-  /// - Department Admin: complaints for their departmentId ONLY
-  /// - Super Admin: complaints that have been REFERRED to Super Admin ONLY
+  /// - Department Admin: complaints for their departmentId (Forwarded / In Progress / Resolved / Referred)
+  /// - Super Admin: ALL complaints across the university
   Stream<List<ComplaintModel>> getComplaintsByRole(
     UserModel user, {
     String? typeFilter,
@@ -142,10 +279,10 @@ class ComplaintService extends ChangeNotifier {
     Query query;
 
     if (user.isSuperAdmin) {
-      // Super Admin ONLY sees referred complaints in referral queue
-      query = collection.where('referredToSuperAdmin', isEqualTo: true);
+      // Super Admin sees ALL complaints
+      query = collection;
     } else if (user.isDepartmentAdmin) {
-      // Department Admin ONLY sees complaints for their department
+      // Department Admin sees complaints assigned to their department
       final deptId = user.departmentId ?? '';
       final deptName = user.departmentName ?? '';
 
@@ -244,7 +381,7 @@ class ComplaintService extends ChangeNotifier {
     }
   }
 
-  // ── Refer Complaint to Super Admin (Department Admin Action) ─────────────────
+  // ── Refer Complaint back to Super Admin (Department Admin Action) ────────────
   Future<bool> referComplaintToSuperAdmin({
     required String complaintId,
     required String referralReason,
@@ -301,7 +438,6 @@ class ComplaintService extends ChangeNotifier {
     Query query;
 
     if (user != null && user.isDepartmentAdmin) {
-      // Department Admin only gets their own department counts
       final deptId = user.departmentId ?? '';
       final deptName = user.departmentName ?? '';
       if (deptId.isNotEmpty) {
@@ -309,9 +445,6 @@ class ComplaintService extends ChangeNotifier {
       } else {
         query = collection.where('department', isEqualTo: deptName);
       }
-    } else if (user != null && user.isSuperAdmin) {
-      // Super Admin sees university-wide stats / referrals
-      query = collection;
     } else {
       query = collection;
     }
@@ -329,6 +462,7 @@ class ComplaintService extends ChangeNotifier {
         (d['status'] == AppConstants.statusPending)
       ).length;
 
+      final forwarded = docs.where((d) => d['status'] == AppConstants.statusForwarded).length;
       final inProgress = docs.where((d) => d['status'] == AppConstants.statusInProgress).length;
       final resolved = docs.where((d) => d['status'] == AppConstants.statusResolved).length;
       final referred = docs.where((d) => d['status'] == AppConstants.statusReferred || d['referredToSuperAdmin'] == true).length;
@@ -339,6 +473,7 @@ class ComplaintService extends ChangeNotifier {
         'pending':            docs.where((d) => d['status'] == AppConstants.statusPending).length,
         'pendingComplaints':  pendingComplaints,
         'pendingSuggestions': pendingSuggestions,
+        'forwarded':          forwarded,
         'inProgress':         inProgress,
         'resolved':           resolved,
         'referred':           referred,
@@ -370,7 +505,7 @@ class ComplaintService extends ChangeNotifier {
 
       return {
         'total':      docs.length,
-        'inProgress': docs.where((d) => d['status'] == AppConstants.statusInProgress).length,
+        'inProgress': docs.where((d) => d['status'] == AppConstants.statusInProgress || d['status'] == AppConstants.statusForwarded).length,
         'resolved':   docs.where((d) => d['status'] == AppConstants.statusResolved).length,
         'pending':    docs.where((d) => d['status'] == AppConstants.statusPending).length,
       };
@@ -385,4 +520,3 @@ class ComplaintService extends ChangeNotifier {
     notifyListeners();
   }
 }
-

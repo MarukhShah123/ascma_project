@@ -1,10 +1,8 @@
-// ─── Sign Up Screen ────────────────────────────────────────────────────────────
+// ─── Sign Up Screen (No Department Selection) ────────────────────────────────────
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../models/department_model.dart';
 import '../../services/auth_service.dart';
-import '../../services/department_service.dart';
 import '../../utils/app_colors.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
@@ -24,8 +22,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _passwordCtrl   = TextEditingController();
   final _phoneCtrl      = TextEditingController();
 
-  DepartmentModel? _selectedDepartment;
-
   @override
   void dispose() {
     _nameCtrl.dispose();
@@ -39,27 +35,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Future<void> _signUp() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_selectedDepartment == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content:         Text('Please select your department', style: GoogleFonts.poppins()),
-          backgroundColor: AppColors.redCard,
-          behavior:        SnackBarBehavior.floating,
-          shape:           RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      );
-      return;
-    }
-
     final authService = context.read<AuthService>();
     final error = await authService.signUpWithEmail(
-      name:           _nameCtrl.text.trim(),
-      studentId:      _studentIdCtrl.text.trim(),
-      email:          _emailCtrl.text.trim(),
-      password:       _passwordCtrl.text.trim(),
-      departmentId:   _selectedDepartment!.departmentId,
-      departmentName: _selectedDepartment!.name,
-      phone:          _phoneCtrl.text.trim().isNotEmpty ? _phoneCtrl.text.trim() : null,
+      name:      _nameCtrl.text.trim(),
+      studentId: _studentIdCtrl.text.trim(),
+      email:     _emailCtrl.text.trim(),
+      password:  _passwordCtrl.text.trim(),
+      phone:     _phoneCtrl.text.trim().isNotEmpty ? _phoneCtrl.text.trim() : null,
     );
 
     if (!mounted) return;
@@ -124,7 +106,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
                 const SizedBox(height: 24),
 
-                // ── Name ──────────────────────────────────────────────────────
+                // ── Full Name ─────────────────────────────────────────────────
                 CustomTextField(
                   hint:       'Full Name',
                   prefixIcon: Icons.person_outline_rounded,
@@ -137,60 +119,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
                 // ── Student ID / Reg No ───────────────────────────────────────
                 CustomTextField(
-                  hint:       'Student ID / Registration No (e.g. 2021-CS-101)',
+                  hint:       'Student ID / Registration No (e.g. 0101)',
                   prefixIcon: Icons.badge_outlined,
                   controller: _studentIdCtrl,
                   validator:  (v) =>
                       v == null || v.trim().isEmpty ? 'Student ID / Reg No is required' : null,
-                ),
-
-                const SizedBox(height: 12),
-
-                // ── Department Dropdown ───────────────────────────────────────
-                StreamBuilder<List<DepartmentModel>>(
-                  stream: context.read<DepartmentService>().getDepartmentsStream(onlyActive: true),
-                  builder: (context, snapshot) {
-                    final departments = snapshot.data ?? [];
-                    DepartmentModel? currentVal;
-                    if (_selectedDepartment != null &&
-                        departments.any((d) => d.departmentId == _selectedDepartment!.departmentId)) {
-                      currentVal = departments.firstWhere((d) => d.departmentId == _selectedDepartment!.departmentId);
-                    }
-
-                    return Container(
-                      decoration: BoxDecoration(
-                        color:        AppColors.cardWhite,
-                        borderRadius: BorderRadius.circular(12),
-                        border:       Border.all(color: const Color(0xFFCFD8DC)),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                      child: DropdownButtonFormField<DepartmentModel>(
-                        decoration: const InputDecoration(
-                          border:     InputBorder.none,
-                          prefixIcon: Icon(Icons.school_outlined, color: AppColors.primaryBlue, size: 20),
-                        ),
-                        isExpanded: true,
-                        hint: Text(
-                          'Select Department (Mandatory)',
-                          style: GoogleFonts.poppins(color: AppColors.textGrey, fontSize: 13),
-                        ),
-                        initialValue: currentVal,
-                        items: departments.map((d) {
-                          return DropdownMenuItem<DepartmentModel>(
-                            value: d,
-                            child: Text(
-                              d.name,
-                              style: GoogleFonts.poppins(fontSize: 13, color: AppColors.textDark),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (val) {
-                          setState(() => _selectedDepartment = val);
-                        },
-                        validator: (v) => v == null ? 'Please select a department' : null,
-                      ),
-                    );
-                  },
                 ),
 
                 const SizedBox(height: 12),
@@ -275,4 +208,3 @@ class _SignUpScreenState extends State<SignUpScreen> {
     );
   }
 }
-

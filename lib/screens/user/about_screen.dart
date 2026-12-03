@@ -13,28 +13,31 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
-      appBar:          const AscmaAppBar(showMenu: false),
+      appBar: const AscmaAppBar(showMenu: false),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
             // ── Logo ───────────────────────────────────────────────────────────
             Container(
-              width:  100,
+              width: 100,
               height: 100,
               decoration: BoxDecoration(
-                shape:    BoxShape.circle,
+                shape: BoxShape.circle,
                 gradient: AppColors.primaryGradient,
                 boxShadow: [
                   BoxShadow(
-                    color:      AppColors.primaryBlue.withValues(alpha: 0.3),
+                    color: AppColors.primaryBlue.withValues(alpha: 0.3),
                     blurRadius: 20,
-                    offset:     const Offset(0, 6),
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
-              child: const Icon(Icons.shield_rounded,
-                  color: Colors.white, size: 56),
+              child: const Icon(
+                Icons.shield_rounded,
+                color: Colors.white,
+                size: 56,
+              ),
             ),
 
             const SizedBox(height: 16),
@@ -42,23 +45,27 @@ class AboutScreen extends StatelessWidget {
             Text(
               AppConstants.appName,
               style: GoogleFonts.poppins(
-                fontSize:   28,
+                fontSize: 28,
                 fontWeight: FontWeight.w900,
-                color:      AppColors.primaryBlue,
+                color: AppColors.primaryBlue,
                 letterSpacing: 2,
               ),
             ),
 
             Text(
               'Version ${AppConstants.appVersion}',
-              style: GoogleFonts.poppins(fontSize: 12, color: AppColors.textGrey),
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppColors.textGrey,
+              ),
             ),
 
             const SizedBox(height: 24),
 
             _InfoCard(
-              title:   'About ASCMA',
-              content: 'ASCMA (Anonymous Suggestion & Complaint Management Application) '
+              title: 'About ASCMA',
+              content:
+                  'ASCMA (Anonymous Suggestion & Complaint Management Application) '
                   'is a secure platform that allows users to submit complaints and suggestions '
                   'anonymously. Your identity is NEVER stored or linked to your submission.',
             ),
@@ -66,8 +73,9 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 16),
 
             _InfoCard(
-              title:   'How It Works',
-              content: '1. Submit a complaint or suggestion — anonymously.\n'
+              title: 'How It Works',
+              content:
+                  '1. Submit a complaint or suggestion — anonymously.\n'
                   '2. Receive a unique Tracking ID.\n'
                   '3. Track your submission status anytime.\n'
                   '4. Get an official response from the department.',
@@ -76,8 +84,9 @@ class AboutScreen extends StatelessWidget {
             const SizedBox(height: 16),
 
             _InfoCard(
-              title:   'Privacy Policy',
-              content: 'We are committed to your privacy:\n'
+              title: 'Privacy Policy',
+              content:
+                  'We are committed to your privacy:\n'
                   '• No personal data is stored for anonymous submissions.\n'
                   '• All data is encrypted and securely stored.\n'
                   '• Submissions are only accessible to authorized admins.\n'
@@ -92,11 +101,16 @@ class AboutScreen extends StatelessWidget {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => const OnboardingScreen(isViewingAgain: true),
+                    builder: (_) =>
+                        const OnboardingScreen(isViewingAgain: true),
                   ),
                 );
               },
-              icon: const Icon(Icons.menu_book_rounded, size: 18, color: AppColors.primaryBlue),
+              icon: const Icon(
+                Icons.menu_book_rounded,
+                size: 18,
+                color: AppColors.primaryBlue,
+              ),
               label: Text(
                 'View App Walkthrough Guide',
                 style: GoogleFonts.poppins(
@@ -107,8 +121,13 @@ class AboutScreen extends StatelessWidget {
               ),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: AppColors.primaryBlue),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
               ),
             ),
 
@@ -123,8 +142,8 @@ class AboutScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 11,
-                color:    AppColors.textGrey,
-                height:   1.7,
+                color: AppColors.textGrey,
+                height: 1.7,
               ),
             ),
 
@@ -145,16 +164,13 @@ class _InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width:   double.infinity,
+      width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color:        AppColors.cardWhite,
+        color: AppColors.cardWhite,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(
-            color:      Colors.black.withValues(alpha: 0.06),
-            blurRadius: 8,
-          ),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8),
         ],
       ),
       child: Column(
@@ -164,8 +180,8 @@ class _InfoCard extends StatelessWidget {
             title,
             style: GoogleFonts.poppins(
               fontWeight: FontWeight.w700,
-              fontSize:   15,
-              color:      AppColors.primaryBlue,
+              fontSize: 15,
+              color: AppColors.primaryBlue,
             ),
           ),
           const SizedBox(height: 10),
@@ -173,8 +189,8 @@ class _InfoCard extends StatelessWidget {
             content,
             style: GoogleFonts.poppins(
               fontSize: 13,
-              color:    AppColors.textDark,
-              height:   1.6,
+              color: AppColors.textDark,
+              height: 1.6,
             ),
           ),
         ],

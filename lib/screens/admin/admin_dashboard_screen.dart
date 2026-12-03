@@ -55,6 +55,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       backgroundColor: const Color(0xFFF0F4FA),
       appBar: AscmaAppBar(
         title: _getViewTitle(),
+        subtitle: user.departmentName ?? user.departmentId ?? 'Department Admin',
         showMenu: true,
       ),
       drawer: _buildDrawer(context, user),
@@ -119,8 +120,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           fontSize: 18,
                           color: Colors.white,
                         ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
@@ -143,6 +146,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       child: Text(
                         'Department: ${user.departmentName ?? user.departmentId ?? "General"}',
                         style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
@@ -163,21 +167,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     children: [
                       Expanded(
                         child: _DashboardStatCard(
-                          title: 'Pending\nComplaints',
-                          value: '${stats['pendingComplaints'] ?? 0}',
-                          color: const Color(0xFFEF5350),
-                          icon: Icons.campaign_rounded,
+                          title: 'Forwarded\nComplaints',
+                          value: '${stats['forwarded'] ?? 0}',
+                          color: AppColors.forwarded,
+                          icon: Icons.forward_to_inbox_rounded,
                           onTap: () => _switchView(1),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: _DashboardStatCard(
-                          title: 'Pending\nSuggestions',
-                          value: '${stats['pendingSuggestions'] ?? 0}',
-                          color: const Color(0xFF26A69A),
-                          icon: Icons.lightbulb_rounded,
-                          onTap: () => _switchView(2),
+                          title: 'Under Process\n(In Progress)',
+                          value: '${stats['inProgress'] ?? 0}',
+                          color: AppColors.primaryBlue,
+                          icon: Icons.sync_rounded,
+                          onTap: () => _switchView(1),
                         ),
                       ),
                     ],
@@ -187,11 +191,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     children: [
                       Expanded(
                         child: _DashboardStatCard(
-                          title: 'Under Process\n(In Progress)',
-                          value: '${stats['inProgress'] ?? 0}',
-                          color: AppColors.primaryBlue,
-                          icon: Icons.sync_rounded,
-                          onTap: () => _switchView(1),
+                          title: 'Pending\nSuggestions',
+                          value: '${stats['pendingSuggestions'] ?? 0}',
+                          color: const Color(0xFF26A69A),
+                          icon: Icons.lightbulb_rounded,
+                          onTap: () => _switchView(2),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -212,18 +216,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
           const SizedBox(height: 22),
 
-          // Recent Submissions Section
+          // Recent Submissions Section (Zero Overflow)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Recent Department Submissions',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15,
-                  color: AppColors.textDark,
+              Expanded(
+                child: Text(
+                  'Recent Department Submissions',
+                  style: GoogleFonts.poppins(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: AppColors.textDark,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: 8),
               TextButton(
                 onPressed: () => _switchView(1),
                 child: Text(
@@ -262,7 +270,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         const Icon(Icons.inbox_outlined, size: 40, color: AppColors.textGrey),
                         const SizedBox(height: 8),
                         Text(
-                          'No submissions received for ${user.departmentName ?? "your department"} yet.',
+                          'No submissions assigned to ${user.departmentName ?? "your department"} yet.',
                           textAlign: TextAlign.center,
                           style: GoogleFonts.poppins(color: AppColors.textGrey, fontSize: 12),
                         ),
@@ -297,8 +305,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: Row(
               children: [
                 _buildFilterChip('All', ''),
-                _buildFilterChip('Pending', AppConstants.statusPending),
+                _buildFilterChip('Forwarded', AppConstants.statusForwarded),
                 _buildFilterChip('In Progress', AppConstants.statusInProgress),
+                _buildFilterChip('Pending', AppConstants.statusPending),
                 _buildFilterChip('Resolved', AppConstants.statusResolved),
                 _buildFilterChip('Referred', AppConstants.statusReferred),
                 _buildFilterChip('Rejected', AppConstants.statusRejected),
@@ -375,7 +384,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 const Icon(Icons.forward_to_inbox_rounded, size: 54, color: AppColors.textGrey),
                 const SizedBox(height: 12),
                 Text(
-                  'No referred complaints.',
+                  'No referred submissions.',
                   style: GoogleFonts.poppins(fontSize: 14, color: AppColors.textGrey),
                 ),
               ],
@@ -396,17 +405,22 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildFilterChip(String label, String value) {
     final isSelected = _statusFilter == value;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8.0),
-      child: FilterChip(
-        label: Text(label),
-        selected: isSelected,
-        onSelected: (_) => setState(() => _statusFilter = value),
-        selectedColor: AppColors.primaryBlue,
-        labelStyle: GoogleFonts.poppins(
-          fontSize: 12,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-          color: isSelected ? Colors.white : AppColors.textDark,
+    return GestureDetector(
+      onTap: () => setState(() => _statusFilter = value),
+      child: Container(
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primaryBlue : AppColors.surfaceGrey,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 11,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? Colors.white : AppColors.textDark,
+          ),
         ),
       ),
     );
@@ -515,7 +529,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
                 leading: const Icon(Icons.notifications_active_outlined, color: AppColors.primaryBlue),
-                title: Text('New ${item.type.toUpperCase()}: ${item.category}', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 13)),
+                title: Text('New ${item.type.toUpperCase()}: ${item.category}', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 13), overflow: TextOverflow.ellipsis),
                 subtitle: Text('ID: ${item.complaintId}  •  ${fmt.format(item.createdAt)}', style: GoogleFonts.poppins(fontSize: 11)),
                 onTap: () => _showSubmissionDetailModal(context, item, user),
               ),
@@ -608,7 +622,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text('ID: ${item.complaintId}  •  Dept: ${item.departmentName}',
-                      style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.w500)),
+                      style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.w500),
+                      overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 4),
                   Text(
                     item.description,
@@ -627,9 +642,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  // ── SUBMISSION DETAIL & UPDATE MODAL (WITH REFERRAL WORKFLOW) ────────────────
+  // ── SUBMISSION DETAIL & UPDATE MODAL (WITH SAFE DROPDOWN & ZERO OVERFLOW) ─────
   void _showSubmissionDetailModal(BuildContext context, ComplaintModel item, UserModel user) {
-    String selectedStatus = item.status;
+    const validStatuses = [
+      AppConstants.statusPending,
+      AppConstants.statusForwarded,
+      AppConstants.statusInProgress,
+      AppConstants.statusResolved,
+      AppConstants.statusReferred,
+      AppConstants.statusRejected,
+    ];
+
+    String selectedStatus = validStatuses.contains(item.status) ? item.status : AppConstants.statusForwarded;
     final replyCtrl = TextEditingController(text: item.adminReply ?? '');
     bool isSaving = false;
 
@@ -665,7 +689,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Submission Details', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18)),
+                        Expanded(
+                          child: Text(
+                            'Submission Details',
+                            style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                         StatusChip(status: selectedStatus),
                       ],
                     ),
@@ -681,12 +711,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           color: item.isAnonymous ? Colors.deepOrange : AppColors.primaryBlue,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          'Student: ${item.isAnonymous || item.userName == null || item.userName!.trim().isEmpty ? "Anonymous Student" : item.userName}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: item.isAnonymous ? Colors.deepOrange : AppColors.textDark,
+                        Expanded(
+                          child: Text(
+                            'Student: ${item.isAnonymous || item.userName == null || item.userName!.trim().isEmpty ? "Anonymous Student" : item.userName}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: item.isAnonymous ? Colors.deepOrange : AppColors.textDark,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -694,6 +727,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     const SizedBox(height: 2),
                     Text('Type: ${item.type.toUpperCase()}  •  Category: ${item.category}', style: GoogleFonts.poppins(fontSize: 12, color: AppColors.textGrey)),
                     Text('Department: ${item.departmentName}', style: GoogleFonts.poppins(fontSize: 12, color: AppColors.textGrey)),
+                    if (item.superAdminNotes != null && item.superAdminNotes!.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.primaryBlue.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'Super Admin Instructions: ${item.superAdminNotes}',
+                          style: GoogleFonts.poppins(fontSize: 11, color: AppColors.primaryDark, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ],
                     const Divider(height: 24),
 
                     Text('Description:', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 13)),
@@ -724,15 +771,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
                     DropdownButtonFormField<String>(
                       initialValue: selectedStatus,
+                      isExpanded: true,
                       decoration: InputDecoration(
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
-                      items: [
-                        DropdownMenuItem(value: AppConstants.statusPending,    child: Text(AppConstants.statusPending)),
+                      items: const [
+                        DropdownMenuItem(value: AppConstants.statusForwarded,  child: Text(AppConstants.statusForwarded)),
                         DropdownMenuItem(value: AppConstants.statusInProgress, child: Text(AppConstants.statusInProgress)),
                         DropdownMenuItem(value: AppConstants.statusResolved,   child: Text(AppConstants.statusResolved)),
+                        DropdownMenuItem(value: AppConstants.statusReferred,   child: Text(AppConstants.statusReferred)),
                         DropdownMenuItem(value: AppConstants.statusRejected,   child: Text(AppConstants.statusRejected)),
+                        DropdownMenuItem(value: AppConstants.statusPending,    child: Text(AppConstants.statusPending)),
                       ],
                       onChanged: (val) {
                         if (val != null) setModalState(() => selectedStatus = val);
@@ -833,7 +883,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 children: [
                   const Icon(Icons.forward_to_inbox_rounded, color: Color(0xFF7B1FA2)),
                   const SizedBox(width: 8),
-                  Text('Refer to Super Admin', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Expanded(
+                    child: Text(
+                      'Refer to Super Admin',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ],
               ),
               content: SingleChildScrollView(
@@ -959,10 +1015,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Text(
                     user.name,
                     style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                    overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     user.departmentName ?? 'Department Admin',
                     style: GoogleFonts.poppins(fontSize: 12, color: Colors.white70),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -1013,6 +1071,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           fontSize: 13,
         ),
+        overflow: TextOverflow.ellipsis,
       ),
       tileColor: isSelected ? Colors.white.withValues(alpha: 0.15) : Colors.transparent,
       onTap: () {
@@ -1058,9 +1117,12 @@ class _DashboardStatCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  value,
-                  style: GoogleFonts.poppins(fontWeight: FontWeight.w800, fontSize: 24, color: color),
+                Expanded(
+                  child: Text(
+                    value,
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w800, fontSize: 24, color: color),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 Container(
                   padding: const EdgeInsets.all(6),
@@ -1076,6 +1138,8 @@ class _DashboardStatCard extends StatelessWidget {
             Text(
               title,
               style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textGrey, fontWeight: FontWeight.w600, height: 1.2),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),

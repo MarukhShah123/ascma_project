@@ -17,31 +17,43 @@ class ComplaintSubmittedScreen extends StatefulWidget {
   });
 
   @override
-  State<ComplaintSubmittedScreen> createState() => _ComplaintSubmittedScreenState();
+  State<ComplaintSubmittedScreen> createState() =>
+      _ComplaintSubmittedScreenState();
 }
 
 class _ComplaintSubmittedScreenState extends State<ComplaintSubmittedScreen>
     with TickerProviderStateMixin {
   late AnimationController _scaleCtrl;
   late AnimationController _fadeCtrl;
-  late Animation<double>   _scaleAnim;
-  late Animation<double>   _fadeAnim;
+  late Animation<double> _scaleAnim;
+  late Animation<double> _fadeAnim;
 
   @override
   void initState() {
     super.initState();
-    _scaleCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
-    _fadeCtrl  = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+    _scaleCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _fadeCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    );
 
-    _scaleAnim = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _scaleCtrl, curve: Curves.elasticOut),
-    );
-    _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeIn),
-    );
+    _scaleAnim = Tween<double>(
+      begin: 0,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _scaleCtrl, curve: Curves.elasticOut));
+    _fadeAnim = Tween<double>(
+      begin: 0,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeIn));
 
     _scaleCtrl.forward();
-    Future.delayed(const Duration(milliseconds: 300), () => _fadeCtrl.forward());
+    Future.delayed(
+      const Duration(milliseconds: 300),
+      () => _fadeCtrl.forward(),
+    );
   }
 
   @override
@@ -55,11 +67,11 @@ class _ComplaintSubmittedScreenState extends State<ComplaintSubmittedScreen>
     Clipboard.setData(ClipboardData(text: widget.trackingId));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content:         Text('Tracking ID copied!', style: GoogleFonts.poppins()),
-        backgroundColor: AppColors.greenCard,
-        behavior:        SnackBarBehavior.floating,
-        shape:           RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        duration:        const Duration(seconds: 2),
+        content: Text('Tracking ID copied!', style: GoogleFonts.poppins()),
+        backgroundColor: const Color.fromARGB(255, 202, 34, 48),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -80,20 +92,30 @@ class _ComplaintSubmittedScreenState extends State<ComplaintSubmittedScreen>
               ScaleTransition(
                 scale: _scaleAnim,
                 child: Container(
-                  width:  120,
+                  width: 120,
                   height: 120,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.greenCard.withValues(alpha: 0.12),
+                    color: const Color.fromARGB(
+                      255,
+                      190,
+                      9,
+                      39,
+                    ).withValues(alpha: 0.12),
                     border: Border.all(
-                      color: AppColors.greenCard.withValues(alpha: 0.4),
+                      color: const Color.fromARGB(
+                        255,
+                        190,
+                        30,
+                        30,
+                      ).withValues(alpha: 0.4),
                       width: 3,
                     ),
                   ),
                   child: const Icon(
                     Icons.check_circle_rounded,
-                    size:  72,
-                    color: AppColors.greenCard,
+                    size: 72,
+                    color: Color.fromARGB(255, 201, 18, 43),
                   ),
                 ),
               ),
@@ -106,11 +128,13 @@ class _ComplaintSubmittedScreenState extends State<ComplaintSubmittedScreen>
                 child: Column(
                   children: [
                     Text(
-                      isComplaint ? 'Complaint Submitted!' : 'Suggestion Submitted!',
+                      isComplaint
+                          ? 'Complaint Submitted!'
+                          : 'Suggestion Submitted!',
                       style: GoogleFonts.poppins(
-                        fontSize:   24,
+                        fontSize: 24,
                         fontWeight: FontWeight.w800,
-                        color:      AppColors.textDark,
+                        color: AppColors.textDark,
                       ),
                     ),
 
@@ -120,7 +144,7 @@ class _ComplaintSubmittedScreenState extends State<ComplaintSubmittedScreen>
                       'Tracking ID',
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color:    AppColors.textGrey,
+                        color: AppColors.textGrey,
                       ),
                     ),
 
@@ -131,12 +155,15 @@ class _ComplaintSubmittedScreenState extends State<ComplaintSubmittedScreen>
                       onTap: _copyId,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 12),
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
-                          color:        AppColors.primaryBlue.withValues(alpha: 0.08),
+                          color: AppColors.primaryBlue.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(30),
-                          border:       Border.all(
-                              color: AppColors.primaryBlue.withValues(alpha: 0.3)),
+                          border: Border.all(
+                            color: AppColors.primaryBlue.withValues(alpha: 0.3),
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -144,15 +171,18 @@ class _ComplaintSubmittedScreenState extends State<ComplaintSubmittedScreen>
                             Text(
                               widget.trackingId,
                               style: GoogleFonts.poppins(
-                                fontSize:      22,
-                                fontWeight:    FontWeight.w800,
-                                color:         AppColors.primaryBlue,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.primaryBlue,
                                 letterSpacing: 2,
                               ),
                             ),
                             const SizedBox(width: 10),
-                            const Icon(Icons.copy_rounded,
-                                size: 18, color: AppColors.primaryBlue),
+                            const Icon(
+                              Icons.copy_rounded,
+                              size: 18,
+                              color: AppColors.primaryBlue,
+                            ),
                           ],
                         ),
                       ),
@@ -162,36 +192,41 @@ class _ComplaintSubmittedScreenState extends State<ComplaintSubmittedScreen>
 
                     // ── Submission Info ──────────────────────────────────────
                     Container(
-                      width:   double.infinity,
+                      width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color:        AppColors.cardWhite,
+                        color: AppColors.cardWhite,
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color:      Colors.black.withValues(alpha: 0.06),
+                            color: Colors.black.withValues(alpha: 0.06),
                             blurRadius: 10,
                           ),
                         ],
                       ),
                       child: Column(
                         children: [
-                          const Icon(Icons.check_circle_rounded,
-                              color: AppColors.greenCard, size: 32),
+                          const Icon(
+                            Icons.check_circle_rounded,
+                            color: Color.fromARGB(255, 202, 23, 62),
+                            size: 32,
+                          ),
                           const SizedBox(height: 8),
                           Text(
                             'Submission Received',
                             style: GoogleFonts.poppins(
                               fontWeight: FontWeight.w700,
-                              fontSize:   14,
-                              color:      AppColors.textDark,
+                              fontSize: 14,
+                              color: AppColors.textDark,
                             ),
                           ),
                           Text(
                             'Your ${widget.type} has been successfully received by the administration.',
                             textAlign: TextAlign.center,
-                            style:     GoogleFonts.poppins(
-                                fontSize: 12, color: AppColors.textGrey),
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: AppColors.textGrey,
+                            ),
                           ),
                         ],
                       ),
@@ -201,8 +236,8 @@ class _ComplaintSubmittedScreenState extends State<ComplaintSubmittedScreen>
 
                     // ── Back to Home ─────────────────────────────────────────
                     PrimaryButton(
-                      text:      'Back to Home',
-                      icon:      Icons.home_rounded,
+                      text: 'Back to Home',
+                      icon: Icons.home_rounded,
                       onPressed: () => Navigator.pushAndRemoveUntil(
                         context,
                         MaterialPageRoute(builder: (_) => const HomeScreen()),

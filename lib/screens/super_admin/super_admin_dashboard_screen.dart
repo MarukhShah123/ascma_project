@@ -45,7 +45,8 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen>
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
       appBar: AscmaAppBar(
-        title: 'University Admin',
+        title:    'Super Admin Portal',
+        subtitle: 'University Administration & Complaint Routing',
         showMenu: true,
       ),
       drawer: _buildDrawer(context, user),
@@ -71,10 +72,10 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen>
               indicatorColor:       AppColors.primaryBlue,
               labelStyle:           GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 12),
               tabs: const [
-                Tab(text: 'Referred Queue'),
+                Tab(text: 'Complaints & Routing'),
                 Tab(text: 'Department Admins'),
                 Tab(text: 'Departments'),
-                Tab(text: 'Students List'),
+                Tab(text: 'Registered Users'),
               ],
             ),
           ),
@@ -84,7 +85,7 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen>
             child: TabBarView(
               controller: _tabCtrl,
               children: [
-                _ReferredComplaintsTab(user: user),
+                _ComplaintsRoutingTab(user: user),
                 _ManageAdminsTab(),
                 _ManageDepartmentsTab(),
                 _AllStudentsTab(),
@@ -147,10 +148,10 @@ class _SuperAdminDashboardScreenState extends State<SuperAdminDashboardScreen>
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  _drawerItem(icon: Icons.forward_to_inbox_rounded, title: 'Referred Submissions', tabIndex: 0),
+                  _drawerItem(icon: Icons.alt_route_rounded, title: 'Complaints & Routing', tabIndex: 0),
                   _drawerItem(icon: Icons.admin_panel_settings_outlined, title: 'Department Admins', tabIndex: 1),
                   _drawerItem(icon: Icons.domain_rounded, title: 'Departments Management', tabIndex: 2),
-                  _drawerItem(icon: Icons.people_outline_rounded, title: 'Registered Students', tabIndex: 3),
+                  _drawerItem(icon: Icons.people_outline_rounded, title: 'Registered Users', tabIndex: 3),
                 ],
               ),
             ),
@@ -197,13 +198,13 @@ class _AnalyticsStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       color:   AppColors.primaryBlue.withValues(alpha: 0.06),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       child: Row(
         children: [
-          _StatChip(label: 'Total Items', count: analytics['total']    ?? 0, color: AppColors.primaryBlue),
-          _StatChip(label: 'Pending',     count: analytics['pending']  ?? 0, color: AppColors.pending),
-          _StatChip(label: 'Referred',    count: analytics['referred'] ?? 0, color: const Color(0xFF7B1FA2)),
-          _StatChip(label: 'Resolved',    count: analytics['resolved'] ?? 0, color: AppColors.greenCard),
+          _StatChip(label: 'Total',     count: analytics['total']     ?? 0, color: AppColors.primaryBlue),
+          _StatChip(label: 'Pending',   count: analytics['pending']   ?? 0, color: AppColors.pending),
+          _StatChip(label: 'Forwarded', count: analytics['forwarded'] ?? 0, color: AppColors.forwarded),
+          _StatChip(label: 'Resolved',  count: analytics['resolved']  ?? 0, color: AppColors.greenCard),
         ],
       ),
     );
@@ -234,7 +235,7 @@ class _StatChip extends StatelessWidget {
               '$count',
               style: GoogleFonts.poppins(
                 fontWeight: FontWeight.w800,
-                fontSize:   16,
+                fontSize:   15,
                 color:      color,
               ),
             ),
@@ -242,6 +243,8 @@ class _StatChip extends StatelessWidget {
               label,
               style: GoogleFonts.poppins(fontSize: 9, color: AppColors.textGrey, fontWeight: FontWeight.w600),
               textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -250,139 +253,135 @@ class _StatChip extends StatelessWidget {
   }
 }
 
-// ─── 1. REFERRED COMPLAINTS TAB (SUPER ADMIN QUEUE) ───────────────────────────
-class _ReferredComplaintsTab extends StatelessWidget {
+// ─── 1. COMPLAINTS & ROUTING TAB (SUPER ADMIN QUEUE) ─────────────────────────
+class _ComplaintsRoutingTab extends StatefulWidget {
   final UserModel user;
-  const _ReferredComplaintsTab({required this.user});
+  const _ComplaintsRoutingTab({required this.user});
 
   @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<List<ComplaintModel>>(
-      stream: context.read<ComplaintService>().getComplaintsByRole(user),
-      builder: (context, snap) {
-        if (snap.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryBlue),
-          ));
-        }
+  State<_ComplaintsRoutingTab> createState() => _ComplaintsRoutingTabState();
+}
 
-        final items = snap.data ?? [];
+class _ComplaintsRoutingTabState extends State<_ComplaintsRoutingTab> {
+  String _statusFilter = '';
 
-        if (items.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.mark_email_read_outlined, size: 54, color: AppColors.textGrey),
-                const SizedBox(height: 12),
-                Text(
-                  'No referred complaints in queue.',
-                  style: GoogleFonts.poppins(color: AppColors.textDark, fontWeight: FontWeight.w600, fontSize: 14),
-                ),
-                Text(
-                  'Department complaints appear here when referred by Department Admins.',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(color: AppColors.textGrey, fontSize: 11),
-                ),
-              ],
-            ),
-          );
-        }
-
-        return ListView.builder(
-          padding:     const EdgeInsets.all(14),
-          itemCount:   items.length,
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return GestureDetector(
-              onTap: () => _showStatusUpdateDialog(context, item, user),
-              child: Container(
-                margin:  const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color:        AppColors.cardWhite,
-                  borderRadius: BorderRadius.circular(12),
-                  border:       Border.all(color: const Color(0xFFCE93D8)),
-                  boxShadow: [
-                    BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.category,
-                            style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.primaryBlue),
-                          ),
-                        ),
-                        StatusChip(status: item.status),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(
-                          item.isAnonymous ? Icons.lock_outline_rounded : Icons.person_outline_rounded,
-                          size: 13,
-                          color: item.isAnonymous ? Colors.deepOrange : AppColors.primaryBlue,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            item.isAnonymous || item.userName == null || item.userName!.trim().isEmpty
-                                ? 'Student: Anonymous'
-                                : 'Student: ${item.userName}',
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: item.isAnonymous ? Colors.deepOrange : AppColors.textDark,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text('ID: ${item.complaintId}  •  Dept: ${item.departmentName}',
-                        style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textGrey)),
-                    if (item.referralReason != null && item.referralReason!.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF3E5F5),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          'Referral Reason: ${item.referralReason}',
-                          style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF7B1FA2), fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 4),
-                    Text(
-                      item.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(fontSize: 12, color: AppColors.textDark),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+  Widget _buildFilterChip(String label, String value) {
+    final isSelected = _statusFilter == value;
+    return GestureDetector(
+      onTap: () => setState(() => _statusFilter = value),
+      child: Container(
+        margin: const EdgeInsets.only(right: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primaryBlue : AppColors.surfaceGrey,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 11,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            color: isSelected ? Colors.white : AppColors.textDark,
+          ),
+        ),
+      ),
     );
   }
 
-  void _showStatusUpdateDialog(BuildContext context, ComplaintModel item, UserModel user) {
-    String selectedStatus = item.status;
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        // Status Filter Chips Row
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildFilterChip('All', ''),
+                _buildFilterChip('Pending Review', AppConstants.statusPending),
+                _buildFilterChip('Forwarded', AppConstants.statusForwarded),
+                _buildFilterChip('In Progress', AppConstants.statusInProgress),
+                _buildFilterChip('Resolved', AppConstants.statusResolved),
+                _buildFilterChip('Referred', AppConstants.statusReferred),
+                _buildFilterChip('Rejected', AppConstants.statusRejected),
+              ],
+            ),
+          ),
+        ),
+
+        Expanded(
+          child: StreamBuilder<List<ComplaintModel>>(
+            stream: context.read<ComplaintService>().getComplaintsByRole(
+              widget.user,
+              statusFilter: _statusFilter,
+            ),
+            builder: (context, snap) {
+              if (snap.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryBlue),
+                ));
+              }
+
+              final items = snap.data ?? [];
+
+              if (items.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.inbox_rounded, size: 54, color: AppColors.textGrey),
+                      const SizedBox(height: 12),
+                      Text(
+                        'No submissions found.',
+                        style: GoogleFonts.poppins(color: AppColors.textDark, fontWeight: FontWeight.w600, fontSize: 14),
+                      ),
+                      Text(
+                        'Incoming student complaints will appear here for review.',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(color: AppColors.textGrey, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                padding:     const EdgeInsets.all(14),
+                itemCount:   items.length,
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  return _ComplaintItemCard(
+                    item: item,
+                    onTap: () => _showReviewAndRoutingDialog(context, item, widget.user),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showReviewAndRoutingDialog(BuildContext context, ComplaintModel item, UserModel user) {
+    DepartmentModel? selectedDepartment;
+    String selectedStatus = [
+      AppConstants.statusPending,
+      AppConstants.statusForwarded,
+      AppConstants.statusInProgress,
+      AppConstants.statusResolved,
+      AppConstants.statusReferred,
+      AppConstants.statusRejected,
+    ].contains(item.status)
+        ? item.status
+        : AppConstants.statusPending;
+
+    final notesCtrl = TextEditingController(text: item.superAdminNotes ?? '');
     final replyCtrl = TextEditingController(text: item.adminReply ?? '');
-    bool isUpdating = false;
+    bool isProcessing = false;
 
     showDialog(
       context: context,
@@ -391,64 +390,238 @@ class _ReferredComplaintsTab extends StatelessWidget {
           builder: (context, setDlgState) {
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              title: Text('Referred Submission: ${item.complaintId}', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16)),
+              title: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Submission: ${item.complaintId}',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 15),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  StatusChip(status: item.status),
+                ],
+              ),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Warning Banner if against Chairman
+                    if (item.isAgainstChairman) ...[
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF3E0),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.deepOrange),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.warning_amber_rounded, color: Colors.deepOrange, size: 24),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Complaint is AGAINST Department Authority.\nDo NOT route to this department subject. Handle directly or assign higher authority.',
+                                style: GoogleFonts.poppins(fontSize: 11, color: Colors.deepOrange, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+
+                    // Student identity & Category Info
                     Row(
                       children: [
                         Icon(
                           item.isAnonymous ? Icons.lock_outline_rounded : Icons.person_outline_rounded,
-                          size: 15,
+                          size: 14,
                           color: item.isAnonymous ? Colors.deepOrange : AppColors.primaryBlue,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Student: ${item.isAnonymous || item.userName == null || item.userName!.trim().isEmpty ? "Anonymous" : item.userName}',
+                            item.isAnonymous || item.userName == null || item.userName!.trim().isEmpty
+                                ? 'Student: Anonymous'
+                                : 'Student: ${item.userName} (${item.studentRegNo ?? "N/A"})',
                             style: GoogleFonts.poppins(
-                              fontSize: 13,
+                              fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: item.isAnonymous ? Colors.deepOrange : AppColors.textDark,
                             ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text('Category: ${item.category}', style: GoogleFonts.poppins(fontSize: 12)),
-                    Text('Department: ${item.departmentName}', style: GoogleFonts.poppins(fontSize: 12)),
-                    if (item.referralReason != null) ...[
-                      const SizedBox(height: 8),
-                      Text('Department Referral Reason:', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 11, color: const Color(0xFF7B1FA2))),
-                      Text(item.referralReason!, style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textDark)),
-                    ],
+                    Text('Category: ${item.category} • Priority: ${item.priority}', style: GoogleFonts.poppins(fontSize: 12)),
+                    Text(
+                      'Current Dept: ${item.departmentName.isNotEmpty ? item.departmentName : "Pending Assignment"}',
+                      style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primaryBlue),
+                    ),
                     const SizedBox(height: 10),
-                    Text('Student Description:', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12)),
-                    Text(item.description, style: GoogleFonts.poppins(fontSize: 12, color: AppColors.textGrey)),
-                    const SizedBox(height: 14),
 
-                    Text('Update Status:', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12)),
+                    Text('Description:', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12)),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      margin: const EdgeInsets.only(top: 4, bottom: 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.scaffoldBg,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(item.description, style: GoogleFonts.poppins(fontSize: 12, color: AppColors.textDark)),
+                    ),
+
+                    if (item.imageUrl != null) ...[
+                      Text('Attached Proof:', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12)),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(item.imageUrl!, height: 130, width: double.infinity, fit: BoxFit.cover),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+
+                    const Divider(),
+
+                    // ── SECTION 1: FORWARD TO DEPARTMENT ───────────────────
+                    Text(
+                      'Step 1: Forward to Department Admin',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primaryBlue),
+                    ),
+                    const SizedBox(height: 6),
+                    StreamBuilder<List<DepartmentModel>>(
+                      stream: context.read<DepartmentService>().getDepartmentsStream(onlyActive: true),
+                      builder: (context, snap) {
+                        final depts = snap.data ?? [];
+                        DepartmentModel? currentDept;
+                        if (selectedDepartment != null &&
+                            depts.any((d) => d.departmentId == selectedDepartment!.departmentId)) {
+                          currentDept = depts.firstWhere((d) => d.departmentId == selectedDepartment!.departmentId);
+                        }
+
+                        return DropdownButtonFormField<DepartmentModel>(
+                          initialValue: currentDept,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            hintText: 'Select Target Department',
+                          ),
+                          items: depts.map((d) {
+                            return DropdownMenuItem(
+                              value: d,
+                              child: Text(d.name, style: GoogleFonts.poppins(fontSize: 12), overflow: TextOverflow.ellipsis),
+                            );
+                          }).toList(),
+                          onChanged: (v) => setDlgState(() => selectedDepartment = v),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: notesCtrl,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        hintText: 'Super Admin forwarding notes / instructions...',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        contentPadding: const EdgeInsets.all(10),
+                      ),
+                      style: GoogleFonts.poppins(fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryBlue,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: const Icon(Icons.forward_to_inbox_rounded, color: Colors.white, size: 16),
+                        label: Text('Forward to Department', style: GoogleFonts.poppins(fontSize: 12, color: Colors.white, fontWeight: FontWeight.bold)),
+                        onPressed: isProcessing || selectedDepartment == null
+                            ? null
+                            : () async {
+                                setDlgState(() => isProcessing = true);
+                                await context.read<ComplaintService>().forwardComplaintToDepartment(
+                                  complaintId:      item.complaintId,
+                                  departmentId:     selectedDepartment!.departmentId,
+                                  departmentName:   selectedDepartment!.name,
+                                  superAdminNotes:  notesCtrl.text.trim(),
+                                  superAdmin:       user,
+                                );
+                                setDlgState(() => isProcessing = false);
+                                if (context.mounted) Navigator.pop(dlgCtx);
+                              },
+                      ),
+                    ),
+
+                    const Divider(height: 24),
+
+                    // ── SECTION 2: DIRECT HIGHER AUTHORITY RESOLUTION ───────
+                    Text(
+                      'Step 2: Direct / Higher Authority Resolution',
+                      style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.textDark),
+                    ),
+                    const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       initialValue: selectedStatus,
-                      items: [
-                        DropdownMenuItem(value: AppConstants.statusPending,    child: Text(AppConstants.statusPending)),
-                        DropdownMenuItem(value: AppConstants.statusInProgress, child: Text(AppConstants.statusInProgress)),
-                        DropdownMenuItem(value: AppConstants.statusResolved,   child: Text(AppConstants.statusResolved)),
-                        DropdownMenuItem(value: AppConstants.statusRejected,   child: Text(AppConstants.statusRejected)),
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: AppConstants.statusPending,    child: Text('Pending Review')),
+                        DropdownMenuItem(value: AppConstants.statusForwarded,  child: Text('Forwarded')),
+                        DropdownMenuItem(value: AppConstants.statusInProgress, child: Text('In Progress')),
+                        DropdownMenuItem(value: AppConstants.statusResolved,   child: Text('Resolved')),
+                        DropdownMenuItem(value: AppConstants.statusReferred,   child: Text('Referred')),
+                        DropdownMenuItem(value: AppConstants.statusRejected,   child: Text('Rejected')),
                       ],
                       onChanged: (v) {
                         if (v != null) setDlgState(() => selectedStatus = v);
                       },
                     ),
-                    const SizedBox(height: 10),
-                    Text('University Admin Note / Reply:', style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12)),
+                    const SizedBox(height: 8),
                     TextField(
                       controller: replyCtrl,
                       maxLines: 2,
-                      decoration: const InputDecoration(hintText: 'Official resolution response...'),
+                      decoration: InputDecoration(
+                        hintText: 'Official resolution response note for student...',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        contentPadding: const EdgeInsets.all(10),
+                      ),
+                      style: GoogleFonts.poppins(fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.greenCard,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: const Icon(Icons.check_circle_outline_rounded, color: Colors.white, size: 16),
+                        label: Text('Save Direct Status / Response', style: GoogleFonts.poppins(fontSize: 12, color: Colors.white, fontWeight: FontWeight.bold)),
+                        onPressed: isProcessing
+                            ? null
+                            : () async {
+                                setDlgState(() => isProcessing = true);
+                                await context.read<ComplaintService>().handleHigherAuthorityComplaint(
+                                  complaintId:   item.complaintId,
+                                  newStatus:     selectedStatus,
+                                  officialReply: replyCtrl.text.trim(),
+                                  superAdmin:    user,
+                                );
+                                setDlgState(() => isProcessing = false);
+                                if (context.mounted) Navigator.pop(dlgCtx);
+                              },
+                      ),
                     ),
                   ],
                 ),
@@ -456,30 +629,119 @@ class _ReferredComplaintsTab extends StatelessWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dlgCtx),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primaryBlue),
-                  onPressed: isUpdating
-                      ? null
-                      : () async {
-                          setDlgState(() => isUpdating = true);
-                          await context.read<ComplaintService>().updateComplaintStatus(
-                            complaintId: item.complaintId,
-                            newStatus:   selectedStatus,
-                            adminReply:  replyCtrl.text.trim(),
-                            admin:       user,
-                          );
-                          setDlgState(() => isUpdating = false);
-                          if (context.mounted) Navigator.pop(dlgCtx);
-                        },
-                  child: const Text('Update Status', style: TextStyle(color: Colors.white)),
+                  child: const Text('Close'),
                 ),
               ],
             );
           },
         );
       },
+    );
+  }
+}
+
+class _ComplaintItemCard extends StatelessWidget {
+  final ComplaintModel item;
+  final VoidCallback onTap;
+
+  const _ComplaintItemCard({required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin:  const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color:        AppColors.cardWhite,
+          borderRadius: BorderRadius.circular(12),
+          border:       Border.all(
+            color: item.isAgainstChairman ? Colors.deepOrange : const Color(0xFFE0E0E0),
+            width: item.isAgainstChairman ? 1.5 : 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (item.isAgainstChairman) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                margin: const EdgeInsets.only(bottom: 6),
+                decoration: BoxDecoration(
+                  color: Colors.deepOrange.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.warning_amber_rounded, color: Colors.deepOrange, size: 14),
+                    const SizedBox(width: 4),
+                    Text(
+                      'AGAINST CHAIRMAN / ADMIN',
+                      style: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.deepOrange),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    item.category,
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.primaryBlue),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                StatusChip(status: item.status),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Icon(
+                  item.isAnonymous ? Icons.lock_outline_rounded : Icons.person_outline_rounded,
+                  size: 13,
+                  color: item.isAnonymous ? Colors.deepOrange : AppColors.primaryBlue,
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    item.isAnonymous || item.userName == null || item.userName!.trim().isEmpty
+                        ? 'Student: Anonymous'
+                        : 'Student: ${item.userName}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: item.isAnonymous ? Colors.deepOrange : AppColors.textDark,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'ID: ${item.complaintId}  •  Dept: ${item.departmentName}',
+              style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textGrey),
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              item.description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(fontSize: 12, color: AppColors.textDark),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -555,7 +817,6 @@ class _ManageAdminsTabState extends State<_ManageAdminsTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Create Admin Form Card ───────────────────────────────────────
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             elevation: 2,
@@ -602,7 +863,7 @@ class _ManageAdminsTabState extends State<_ManageAdminsTab> {
                         labelText: 'Admin Role',
                       ),
                       items: const [
-                        DropdownMenuItem(value: AppConstants.roleDepartmentAdmin, child: Text('Department Admin')),
+                        DropdownMenuItem(value: AppConstants.roleDepartmentAdmin, child: Text('Department Admin / Chairman')),
                         DropdownMenuItem(value: AppConstants.roleGeneralAdmin,    child: Text('General Admin')),
                       ],
                       onChanged: (v) {
@@ -625,13 +886,14 @@ class _ManageAdminsTabState extends State<_ManageAdminsTab> {
 
                           return DropdownButtonFormField<DepartmentModel>(
                             initialValue: currentVal,
+                            isExpanded: true,
                             decoration: InputDecoration(
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                               labelText: 'Assigned Department *',
                             ),
                             items: depts.map((d) {
-                              return DropdownMenuItem(value: d, child: Text(d.name, style: GoogleFonts.poppins(fontSize: 13)));
+                              return DropdownMenuItem(value: d, child: Text(d.name, style: GoogleFonts.poppins(fontSize: 13), overflow: TextOverflow.ellipsis));
                             }).toList(),
                             onChanged: (v) => setState(() => _selectedDept = v),
                             validator: (v) => v == null ? 'Department is mandatory' : null,
@@ -683,7 +945,7 @@ class _ManageAdminsTabState extends State<_ManageAdminsTab> {
                         backgroundColor: AppColors.primaryBlue.withValues(alpha: 0.1),
                         child: Icon(a.isSuperAdmin ? Icons.shield_rounded : Icons.person, color: AppColors.primaryBlue),
                       ),
-                      title: Text(a.name, style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13)),
+                      title: Text(a.name, style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13), overflow: TextOverflow.ellipsis),
                       subtitle: Text('${a.email}\nDept: ${a.departmentName ?? "General"} • Role: ${a.roleDisplay}',
                           style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textGrey)),
                       isThreeLine: true,
@@ -742,7 +1004,7 @@ class _ManageDepartmentsTab extends StatelessWidget {
                     ),
                     child: Text(d.code, style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.primaryBlue)),
                   ),
-                  title: Text(d.name, style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13)),
+                  title: Text(d.name, style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13), overflow: TextOverflow.ellipsis),
                   subtitle: Text(d.isActive ? 'Status: Active' : 'Status: Inactive',
                       style: GoogleFonts.poppins(fontSize: 11, color: d.isActive ? Colors.green : Colors.red)),
                   trailing: Row(
@@ -847,7 +1109,7 @@ class _ManageDepartmentsTab extends StatelessWidget {
   }
 }
 
-// ─── 4. ALL STUDENTS TAB ──────────────────────────────────────────────────────
+// ─── 4. ALL STUDENTS / USERS TAB ──────────────────────────────────────────────
 class _AllStudentsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -880,7 +1142,7 @@ class _AllStudentsTab extends StatelessWidget {
                   child: Text(s.name.isNotEmpty ? s.name[0].toUpperCase() : 'S',
                       style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: AppColors.primaryBlue)),
                 ),
-                title: Text(s.name, style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13)),
+                title: Text(s.name, style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13), overflow: TextOverflow.ellipsis),
                 subtitle: Text(
                   'ID: ${s.studentId ?? "N/A"}  •  Dept: ${s.departmentName ?? "General"}\nEmail: ${s.email}',
                   style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textGrey),

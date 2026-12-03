@@ -4,10 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../models/department_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/complaint_service.dart';
-import '../../services/department_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/constants.dart';
 import '../../widgets/widgets.dart';
@@ -21,12 +19,11 @@ class SubmitSuggestionScreen extends StatefulWidget {
 }
 
 class _SubmitSuggestionScreenState extends State<SubmitSuggestionScreen> {
-  String?          _selectedCategory;
-  DepartmentModel? _selectedDepartment;
-  bool             _isAnonymous = true;
-  final _descCtrl  = TextEditingController();
-  File?            _imageFile;
-  bool             _isSubmitting = false;
+  String? _selectedCategory;
+  bool    _isAnonymous = true;
+  final _descCtrl = TextEditingController();
+  File?   _imageFile;
+  bool    _isSubmitting = false;
 
   @override
   void dispose() {
@@ -45,10 +42,6 @@ class _SubmitSuggestionScreenState extends State<SubmitSuggestionScreen> {
       _showSnack('Please select a suggestion category', isError: true);
       return;
     }
-    if (_selectedDepartment == null) {
-      _showSnack('Please select the target department', isError: true);
-      return;
-    }
     if (_descCtrl.text.trim().isEmpty) {
       _showSnack('Please describe your suggestion', isError: true);
       return;
@@ -61,17 +54,15 @@ class _SubmitSuggestionScreenState extends State<SubmitSuggestionScreen> {
     final user             = authService.currentUser;
 
     final trackingId = await complaintService.submitComplaint(
-      userId:         user?.uid ?? AppConstants.anonymousId,
-      userName:       user?.name,
-      studentRegNo:   user?.studentId,
-      description:    _descCtrl.text.trim(),
-      category:       _selectedCategory!,
-      type:           'suggestion',
-      departmentId:   _selectedDepartment!.departmentId,
-      departmentName: _selectedDepartment!.name,
-      priority:       AppConstants.priorityNormal,
-      isAnonymous:    _isAnonymous,
-      imageFile:      _imageFile,
+      userId:       user?.uid ?? AppConstants.anonymousId,
+      userName:     user?.name,
+      studentRegNo: user?.studentId,
+      description:  _descCtrl.text.trim(),
+      category:     _selectedCategory!,
+      type:         'suggestion',
+      priority:     AppConstants.priorityNormal,
+      isAnonymous:  _isAnonymous,
+      imageFile:    _imageFile,
     );
 
     setState(() => _isSubmitting = false);
@@ -108,7 +99,11 @@ class _SubmitSuggestionScreenState extends State<SubmitSuggestionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
-      appBar:          const AscmaAppBar(showMenu: false),
+      appBar: const AscmaAppBar(
+        title:    'Submit Suggestion',
+        subtitle: 'Reviewed directly by University Administration',
+        showMenu: false,
+      ),
       body: LoadingOverlay(
         isLoading: _isSubmitting,
         child: SingleChildScrollView(
@@ -116,7 +111,6 @@ class _SubmitSuggestionScreenState extends State<SubmitSuggestionScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               if (_selectedCategory == null) ...[
                 CategoryGrid(
                   categories:  AppConstants.suggestionCategories,
@@ -138,19 +132,24 @@ class _SubmitSuggestionScreenState extends State<SubmitSuggestionScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.lightbulb_rounded, color: AppColors.greenCard, size: 20),
-                          const SizedBox(width: 8),
-                          Text(
-                            _selectedCategory!,
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w700,
-                              fontSize:   14,
-                              color:      AppColors.greenCard,
+                      Expanded(
+                        child: Row(
+                          children: [
+                            const Icon(Icons.lightbulb_rounded, color: AppColors.greenCard, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _selectedCategory!,
+                                style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize:   14,
+                                  color:      AppColors.greenCard,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       GestureDetector(
                         onTap: () => setState(() => _selectedCategory = null),
@@ -160,54 +159,29 @@ class _SubmitSuggestionScreenState extends State<SubmitSuggestionScreen> {
                   ),
                 ),
 
-                // ── Department Dropdown ─────────────────────────────────────
-                Text(
-                  'Target Department *',
-                  style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.textDark),
-                ),
-                const SizedBox(height: 6),
-                StreamBuilder<List<DepartmentModel>>(
-                  stream: context.read<DepartmentService>().getDepartmentsStream(onlyActive: true),
-                  builder: (context, snapshot) {
-                    final depts = snapshot.data ?? [];
-                    DepartmentModel? currentVal;
-                    if (_selectedDepartment != null &&
-                        depts.any((d) => d.departmentId == _selectedDepartment!.departmentId)) {
-                      currentVal = depts.firstWhere((d) => d.departmentId == _selectedDepartment!.departmentId);
-                    }
-
-                    return Container(
-                      decoration: BoxDecoration(
-                        color:        AppColors.cardWhite,
-                        borderRadius: BorderRadius.circular(12),
-                        border:       Border.all(color: const Color(0xFFCFD8DC)),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<DepartmentModel>(
-                          isExpanded: true,
-                          hint: Text(
-                            'Choose Department for Suggestion',
-                            style: GoogleFonts.poppins(color: AppColors.textGrey, fontSize: 13),
-                          ),
-                          value: currentVal,
-                          items: depts.map((d) {
-                            return DropdownMenuItem<DepartmentModel>(
-                              value: d,
-                              child: Text(
-                                d.name,
-                                style: GoogleFonts.poppins(fontSize: 13, color: AppColors.textDark),
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (val) => setState(() => _selectedDepartment = val),
+                // ── Direct Super Admin Review Banner ────────────────────────
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: AppColors.greenCard.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.greenCard.withValues(alpha: 0.2)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.tips_and_updates_rounded, color: AppColors.greenCard, size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Your valuable suggestions will be evaluated by the University Administration and forwarded to relevant committees.',
+                          style: GoogleFonts.poppins(fontSize: 11, color: AppColors.textDark, height: 1.4),
                         ),
                       ),
-                    );
-                  },
+                    ],
+                  ),
                 ),
-
-                const SizedBox(height: 16),
 
                 // ── Description ─────────────────────────────────────────────
                 Text(

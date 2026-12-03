@@ -51,7 +51,11 @@ class _TrackStatusScreenState extends State<TrackStatusScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffoldBg,
-      appBar:          const AscmaAppBar(showMenu: false),
+      appBar: const AscmaAppBar(
+        title:    'Track Submission',
+        subtitle: 'Check real-time complaint status',
+        showMenu: false,
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -275,28 +279,38 @@ class _TrackingResult extends StatelessWidget {
           const SizedBox(height: 12),
 
           _TimelineStep(
-            label:       'Submission',
-            description: 'Received in system',
+            label:       '1. Submission Received',
+            description: 'Received securely in system',
             isCompleted: true,
             color:       AppColors.greenCard,
           ),
           _TimelineStep(
-            label:       'Assigned to ${complaint.departmentName}',
-            description: 'Department notified',
-            isCompleted: true,
-            color:       AppColors.greenCard,
-          ),
-          _TimelineStep(
-            label:       isReferred ? 'Escalated to University Administration' : 'Department Investigation',
+            label:       complaint.status == AppConstants.statusPending
+                ? '2. Super Admin Review'
+                : '2. Super Admin Review & Forwarding',
             description: complaint.status == AppConstants.statusPending
-                ? 'Under Review'
-                : (isReferred ? 'Referred for University Action' : 'In Progress'),
+                ? 'Super Admin reviewing & identifying department'
+                : 'Forwarded to ${complaint.departmentName}',
             isCompleted: complaint.status != AppConstants.statusPending,
-            color:       isReferred ? const Color(0xFF7B1FA2) : AppColors.primaryBlue,
+            color:       complaint.status == AppConstants.statusPending ? AppColors.pending : AppColors.greenCard,
           ),
           _TimelineStep(
-            label:       'Resolution',
-            description: isResolved ? 'Resolved & Closed' : 'Pending final resolution',
+            label:       isReferred
+                ? '3. Escalated to Higher Authority'
+                : '3. Department Action',
+            description: isReferred
+                ? 'Referred back to University Authority'
+                : (complaint.status == AppConstants.statusInProgress
+                    ? 'Department Admin taking action'
+                    : (complaint.status == AppConstants.statusResolved
+                        ? 'Department action completed'
+                        : 'Awaiting department processing')),
+            isCompleted: complaint.status == AppConstants.statusInProgress || complaint.status == AppConstants.statusResolved || isReferred,
+            color:       isReferred ? const Color(0xFF7B1FA2) : (complaint.status == AppConstants.statusInProgress ? AppColors.primaryBlue : AppColors.greenCard),
+          ),
+          _TimelineStep(
+            label:       '4. Final Resolution',
+            description: isResolved ? 'Resolved & Official Reply Issued' : 'Pending final resolution',
             isCompleted: isResolved,
             color:       AppColors.greenCard,
             isLast:      true,

@@ -49,15 +49,15 @@ class AuthService extends ChangeNotifier {
     }
   }
 
-  // ── Sign Up (Student) ────────────────────────────────────────────────────────
-  /// Creates a student Firebase Auth account and stores profile with mandatory department.
+  // ── Sign Up (Student / User) ────────────────────────────────────────────────
+  /// Creates a student Firebase Auth account and stores profile without requiring department during registration.
   Future<String?> signUpWithEmail({
     required String name,
     required String studentId,
     required String email,
     required String password,
-    required String departmentId,
-    required String departmentName,
+    String? departmentId,
+    String? departmentName,
     String? phone,
   }) async {
     _setLoading(true);
@@ -75,8 +75,8 @@ class AuthService extends ChangeNotifier {
         studentId:      studentId.trim(),
         email:          email.trim(),
         role:           AppConstants.roleStudent,
-        departmentId:   departmentId.trim(),
-        departmentName: departmentName.trim(),
+        departmentId:   departmentId?.trim(),
+        departmentName: departmentName?.trim(),
         phone:          phone?.trim(),
         createdAt:      DateTime.now(),
         isActive:       true,
